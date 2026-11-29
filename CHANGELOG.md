@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- On macOS and Windows, `watch` shows ANSI colour sequences as text unless you
+  pass `-c`, as it always did on Linux.
+
 ### Fixed
 
 - `procps-ng --unpin-program=pkill` and `--unpin-program=pidwait` behaved as

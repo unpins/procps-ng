@@ -114,7 +114,8 @@
             # tarball nor installed. `pidwait.1`, added later in its own `+=`, is
             # the same one-line `.so` stub and is there, which is what the missing
             # one should look like. Write it rather than patch a Makefile.am that
-            # would force an autoreconf.
+            # would force an autoreconf. Upstream fixed the list in 4.0.7; the
+            # stub goes when the nixpkgs pin reaches it.
             # `procps.3`, `procps_misc.3` and `procps_pids.3` document the
             # libproc2 C API. This package ships programs, not the dev library,
             # so they are pages for something the binary has not got — the same
