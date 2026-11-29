@@ -1,0 +1,16 @@
+__fpending is glibc-only, and the fallback reads BSD FILE internals (_p,
+_bf._base) that cosmo's FILE lacks. Both portable builds (darwin, cosmo)
+report nothing pending: the only caller is close_stdout at exit, which then
+just closes the stream.
+
+--- a/local/fileutils.c
++++ b/local/fileutils.c
+@@ -7,7 +7,7 @@
+ #else
+ /* FIXME: use a more portable definition of __fpending() (from gnulib?) */
+ # include <stdio.h>
+-# define __fpending(fp) ((fp)->_p - (fp)->_bf._base)
++# define __fpending(fp) 0
+ #endif
+ #include <stdlib.h>
+ #include <unistd.h>

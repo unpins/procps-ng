@@ -10,7 +10,7 @@
 # not touched there.
 #
 # TWO FOLD PATHS, one source layer. The portability layer (config.h, the
-# <wctype.h>/__fpending fixups, and portable-libproc.c's sysctl/utmpx shims)
+# __fpending patch, and portable-libproc.c's sysctl/utmpx shims)
 # is shared. The FOLD differs by target:
 #
 #   darwin (engine) — build watch/uptime/tload as three SEPARATE normal
@@ -39,15 +39,7 @@ let
 
   isCosmo = pkgs.stdenv.hostPlatform.isCosmo or false;
 
-  # Cosmo binary runs anywhere — no host terminfo lookup possible, so
-  # the baked fallback array is the only source of truth (`-only`
-  # variant drops `--enable-database`). Native darwin still has
-  # /usr/share/terminfo on the user's machine; the embedded fallbacks
-  # cover scratch containers and other terminfo-less environments.
-  ncurses =
-    if isCosmo
-    then lib.embedFallbackTerminfoOnly pkgs.ncurses
-    else lib.embedFallbackTerminfo pkgs.ncurses;
+  inherit (pkgs) ncurses;
 
   # cosmo ncurses is built with `unicodeSupport = false` (cosmo libc's
   # wint_t/wcwidth declarations live in non-standard headers — see
@@ -111,26 +103,9 @@ let
 
     dontConfigure = true;
 
+    patches = [ ./fpending-zero.patch ];
+
     postPatch = ''
-      # __fpending: glibc-only; the upstream fallback uses BSD FILE
-      # struct internals (_p / _bf._base) that hold on darwin but not on
-      # cosmo. Returning 0 forgoes precise pending-data detection in
-      # close_stream — acceptable: the only consumer is the atexit
-      # close_stdout handler, which sees a clean exit path anyway.
-      substituteInPlace local/fileutils.c \
-        --replace-fail \
-          '# define __fpending(fp) ((fp)->_p - (fp)->_bf._base)' \
-          '# define __fpending(fp) 0'
-
-      # watch.c calls iswprint() but never #includes <wctype.h>; glibc
-      # leaks it via another transitive include but cosmo and darwin
-      # don't. Inject the include right after the #include block.
-      substituteInPlace src/watch.c \
-        --replace-fail \
-          '#include "config.h"' \
-          '#include "config.h"
-      #include <wctype.h>'
-
       # Stage our config.h + shim next to the source.
       install -m644 ${configH} config.h
       install -m644 ${./portable-libproc.c} portable-libproc.c
@@ -164,8 +139,9 @@ let
       # -Ilibrary/include: uptime.c includes <misc.h> which lives there
       # (libproc2's public API). Our shim implements the 5 functions
       # uptime/tload actually call; the rest of the prototypes in misc.h
-      # are just unused declarations.
-      CFLAGS_BASE="-I. -Ilocal -Ilibrary/include -DHAVE_CONFIG_H ${if hasWidec then "-DNCURSES_WIDECHAR=1" else ""} -O2"
+      # are just unused declarations. `-include config.h` as upstream's
+      # Makefile.am does: watch.c tests WITH_WATCH8BIT before its own include.
+      CFLAGS_BASE="-I. -Ilocal -Ilibrary/include -DHAVE_CONFIG_H -include config.h ${if hasWidec then "-DNCURSES_WIDECHAR=1" else ""} -O2"
 
       # Local helpers (shared across applets, no per-applet renaming
       # needed — none of these define a non-static `main`).
@@ -179,8 +155,7 @@ let
     '' + (if isCosmo then ''
       # cosmo/windows fold: the engine doesn't run on cosmocc, so hand-roll
       # the dispatcher. Each applet compiled with -Dmain=<applet>_main so the
-      # final link gets three distinct entry points (mirrors the Linux
-      # multicall recipe's rename-header step, trivially — only 3 sources).
+      # final link gets three distinct entry points.
       for app in ${lib.concatStringsSep " " applets}; do
         $CC $NIX_CFLAGS_COMPILE $CFLAGS_BASE -Dmain=''${app}_main \
           -c -o multicall/$app.o src/$app.c
@@ -252,11 +227,9 @@ ${winTable.emit { }}
       done
     '') + ''
 
-      # Embed the 3 portable applets' man pages (committed roff under the
-      # source `man/` dir). The darwin self-fold merges $out/share/man via the
-      # manifest's manRoot; the Windows/cosmo build ignores this $out and uses
-      # flake.nix's winManRoot (same 3 pages) so it doesn't over-embed the
-      # full Linux nixpkgs procps man set.
+      # The 3 portable applets' man pages (roff under the source `man/`
+      # dir). The darwin self-fold merges $out/share/man via the manifest's
+      # manRoot; the Windows/cosmo .exe embeds this same $out/share/man.
       for app in ${lib.concatStringsSep " " applets}; do
         install -Dm644 "man/$app.1" "$out/share/man/man1/$app.1"
       done

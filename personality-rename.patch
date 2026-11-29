@@ -1,3 +1,7 @@
+ps keeps its option flags in a global named `personality`, which collides
+with musl's personality() once the engine links libc and ps in one LTO
+module (Linux): the link fails without the rename.
+
 diff -urN a/src/ps/common.h b/src/ps/common.h
 --- a/src/ps/common.h	2026-05-19 19:48:32.109134889 -0300
 +++ b/src/ps/common.h	2026-05-19 19:48:32.137133784 -0300
