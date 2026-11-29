@@ -53,9 +53,9 @@ let
   # narrow source surface (3 src/, 2 local/) and which HAVE_* macros
   # they each consult, so a 20-line file beats running ./configure.
   #
-  # WITH_WATCH8BIT + WITH_COLORWATCH — opt-in features that configure
-  # would have hidden behind --enable-* flags. Forced on for parity
-  # with the Linux multicall (which gets them from upstream defaults).
+  # WITH_WATCH8BIT: upstream's default is off; the Linux build gets it
+  # from nixpkgs' --enable-watch8bit, so it is on here too where ncurses
+  # has widec. WITH_COLORWATCH stays off, as on Linux (`watch -c` colours).
   #
   # HAVE_PROGRAM_INVOCATION_NAME deliberately left undef — that path
   # is glibc-only. local/c.h's `#ifndef HAVE_PROGRAM_INVOCATION_SHORT_NAME`
@@ -70,7 +70,6 @@ let
     #define HAVE_ERR_H 1
     #define HAVE_LOCALE_H 1
     ${if hasWidec then "#define WITH_WATCH8BIT 1" else "/* WITH_WATCH8BIT off: ncurses built --disable-widec on this target. */"}
-    #define WITH_COLORWATCH 1
     /* HAVE_NCURSESW_NCURSES_H undef: nixpkgs cosmo + darwin ncurses
        put `curses.h` directly under `include/`, no `ncursesw/` subdir;
        wide-char functions, if available, live in the same header
