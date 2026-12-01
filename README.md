@@ -42,7 +42,7 @@ Each binary embeds the man pages for the programs it actually ships — read one
 
 ## Build notes
 
-- **Platforms.** Linux uses a static build with the full `/proc`-reading applet set. macOS and Windows ship only the portable trio (`watch`, `uptime`, `tload`); on those OSes `uptime`/`tload` route through per-OS shims (sysctl + utmpx on macOS; `clock_gettime` + `getloadavg` via Cosmopolitan on Windows), and Windows is built with Cosmopolitan.
+- **Platforms.** Linux uses a static build with the full `/proc`-reading applet set. macOS and Windows ship only the portable trio (`watch`, `uptime`, `tload`); on those OSes `uptime`/`tload` route through per-OS shims (sysctl + utmpx on macOS; `clock_gettime` + `getloadavg` on Windows).
 - **Terminal.** `top`, `watch`, `slabtop` and `hugetop` link ncurses; a minimal fallback terminfo is compiled in, so they render on common terminals even without a host terminfo database (which still wins when present).
 - **Not included:** `w` (musl keeps no login records; nixpkgs leaves it out
   too). The systemd columns of `ps` (`unit`, `uunit`, `slice`, …) print `?`:
